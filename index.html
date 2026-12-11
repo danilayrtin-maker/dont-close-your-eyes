@@ -249,11 +249,35 @@ const sign=new T.PointLight(0xff7040,.6,10,1.5);sign.position.set(0,3.4,8);scene
 const torch=new T.SpotLight(0xfff4d8,0,16,.46,.5,1.2);torch.position.set(.18,-.15,0);torch.target.position.set(0,0,-4);camera.add(torch);camera.add(torch.target);
 
 /* ───────── люди и фигура ───────── */
-function person(shirt,pants,hair,scale=1){const g=new T.Group();
-  [-.11,.11].forEach(x=>cyl(.085,.07,.8,pants,x,.4,0,g,12));cyl(.25,.22,.65,shirt,0,1.12,0,g,14);
-  [-.31,.31].forEach(x=>{cyl(.065,.055,.6,shirt,x,1.1,0,g,10);const h=new T.Mesh(new T.SphereGeometry(.06,8,6),mat(0xd9a982));h.position.set(x,.76,0);g.add(h)});
-  cyl(.06,.06,.1,0xd9a982,0,1.48,0,g,8);const hd=new T.Mesh(new T.SphereGeometry(.15,14,10),mat(0xd9a982));hd.scale.set(.95,1.1,1);hd.position.y=1.65;g.add(hd);
-  const hr=new T.Mesh(new T.SphereGeometry(.16,14,8,0,Math.PI*2,0,Math.PI*.55),mat(hair));hr.position.y=1.68;g.add(hr);[-.06,.06].forEach(x=>{const e=new T.Mesh(new T.SphereGeometry(.018,6,5),mat(0x1a1210));e.position.set(x,1.67,.14);g.add(e)});
+
+const skinTones=[0xd9a982,0xe3b894,0xc68e68,0xb57c55,0xeac4a4];let faceN=0;
+function cv(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return [c,c.getContext('2d')]}
+function faceTex(skin,hair){const [c,g]=cv(512,256);const sk='#'+skin.toString(16).padStart(6,'0'),hr='#'+hair.toString(16).padStart(6,'0');
+  const gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,sk);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=sk;g.fillRect(0,0,512,256);
+  g.fillStyle='rgba(120,60,40,.10)';g.fillRect(0,175,512,81);                         // тень к шее
+  const fx=128,fy=125,r=faceN++%3;                                                    // лицо по центру u=.25
+  g.fillStyle='rgba(255,255,255,.9)';[-30,30].forEach(x=>{g.beginPath();g.ellipse(fx+x,fy,11,6.5,0,0,7);g.fill()});
+  g.fillStyle='#4a3524';[-30,30].forEach(x=>{g.beginPath();g.arc(fx+x+1,fy,5,0,7);g.fill()});
+  g.fillStyle='#050403';[-30,30].forEach(x=>{g.beginPath();g.arc(fx+x+1,fy,2.4,0,7);g.fill()});
+  g.strokeStyle='rgba(60,30,20,.5)';g.lineWidth=2;[-30,30].forEach(x=>{g.beginPath();g.ellipse(fx+x,fy,11,6.5,0,Math.PI,0);g.stroke()});
+  g.strokeStyle=hr;g.lineWidth=5;g.lineCap='round';[-1,1].forEach(sx=>{g.beginPath();g.moveTo(fx+sx*15,fy-17+r*2);g.quadraticCurveTo(fx+sx*30,fy-25,fx+sx*46,fy-16);g.stroke()});
+  g.strokeStyle='rgba(90,45,30,.55)';g.lineWidth=2.5;g.beginPath();g.moveTo(fx,fy+2);g.lineTo(fx-3,fy+28);g.lineTo(fx+6,fy+30);g.stroke();
+  g.fillStyle='rgba(60,20,15,.7)';g.beginPath();g.ellipse(fx,fy+52,r===1?15:12,r===2?4:3,0,0,7);g.fill();
+  g.fillStyle='rgba(190,90,80,.35)';g.beginPath();g.ellipse(fx,fy+49,13,3.2,0,0,Math.PI);g.fill();
+  g.fillStyle='rgba(200,100,90,.18)';[-52,52].forEach(x=>{g.beginPath();g.arc(fx+x,fy+30,16,0,7);g.fill()});
+  if(r===0){g.fillStyle='rgba(30,20,15,.22)';g.beginPath();g.ellipse(fx,fy+55,45,32,0,0,Math.PI);g.fill()}   // щетина
+  for(let i=0;i<500;i++){g.fillStyle=`rgba(${Math.random()<.5?'0,0,0':'255,230,210'},${Math.random()*.05})`;g.fillRect(Math.random()*512,Math.random()*256,2,2)}
+  const t=new T.CanvasTexture(c);t.anisotropy=4;return t}
+function clothTex(col){const [c,g]=cv(128,128);g.fillStyle='#'+col.toString(16).padStart(6,'0');g.fillRect(0,0,128,128);
+  for(let i=0;i<128;i+=3){g.fillStyle=`rgba(0,0,0,${.05+Math.random()*.05})`;g.fillRect(i,0,1,128);g.fillStyle=`rgba(255,255,255,${.02+Math.random()*.04})`;g.fillRect(0,i,128,1)}
+  for(let i=0;i<120;i++){g.fillStyle=`rgba(0,0,0,${Math.random()*.1})`;g.fillRect(Math.random()*128,Math.random()*128,5,1)}
+  const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(2,2);return t}
+function person(shirt,pants,hair,scale=1){const g=new T.Group();const skin=skinTones[faceN%skinTones.length];const skinM=mat(skin);const shM=mat(0xffffff,{map:clothTex(shirt)}),paM=mat(0xffffff,{map:clothTex(pants)});
+  [-.11,.11].forEach(x=>cyl(.085,.07,.8,paM,x,.4,0,g,12));cyl(.25,.22,.65,shM,0,1.12,0,g,14);
+  [-.31,.31].forEach(x=>{cyl(.065,.055,.6,shM,x,1.1,0,g,10);const h=new T.Mesh(new T.SphereGeometry(.06,8,6),skinM);h.position.set(x,.76,0);g.add(h)});
+  cyl(.06,.06,.1,skinM,0,1.48,0,g,8);const hd=new T.Mesh(new T.SphereGeometry(.15,24,16),mat(0xffffff,{map:faceTex(skin,hair),shininess:6}));hd.scale.set(.95,1.1,1);hd.position.y=1.65;g.add(hd);
+  const nose=new T.Mesh(new T.SphereGeometry(.024,8,6),skinM);nose.scale.set(.9,1.2,1.2);nose.position.set(0,1.64,.148);g.add(nose);[-1,1].forEach(sx=>{const ear=new T.Mesh(new T.SphereGeometry(.03,8,6),skinM);ear.scale.set(.5,1,.8);ear.position.set(sx*.142,1.65,0);g.add(ear)});
+  const hr=new T.Mesh(new T.SphereGeometry(.16,14,8,0,Math.PI*2,0,Math.PI*.55),mat(hair));hr.position.y=1.68;g.add(hr);
   g.scale.setScalar(scale);g.visible=false;scene.add(g);return g}
 const boss=person(0x38553f,0x2c2c34,0x555049,1.05);
 let guest=null;
